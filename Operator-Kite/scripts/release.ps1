@@ -26,6 +26,9 @@ param (
     [switch]$NoPush,
     [switch]$SkipPublish,
     [switch]$AllowDebugSigned,
+    # Use the Windows certificate store for Gradle's downloads. Needed when the installed JDK cannot verify Google's
+    # certificate chain (PKIX errors from dl.google.com); harmless otherwise.
+    [switch]$WindowsTrustStore,
     [string]$GitHubToken
 )
 
@@ -79,12 +82,27 @@ if (-not $SkipBuild) {
         npx expo prebuild --platform android --no-install
         if ($LASTEXITCODE -ne 0) { Write-Host "[ERROR] expo prebuild failed" -ForegroundColor Red; exit 1 }
     }
+    # This machine's JDK cannot verify the certificate of services.gradle.org, so use a local Gradle distribution when
+    # one is present (the QStrategy app is set up the same way). The android/ folder is generated, so this is re-applied.
+    $localGradle = "C:\Android\gradle-8.8-bin.zip"
+    $wrapperProps = "android\gradle\wrapper\gradle-wrapper.properties"
+    if ((Test-Path $localGradle) -and (Test-Path $wrapperProps)) {
+        $props = Get-Content $wrapperProps -Raw
+        if ($props -match "gradle-8\.8-") {
+            $props = $props -replace "distributionUrl=.*", "distributionUrl=file\:///C:/Android/gradle-8.8-bin.zip" -replace "validateDistributionUrl=.*", "validateDistributionUrl=false"
+            if ($props -notmatch "validateDistributionUrl") { $props += "`nvalidateDistributionUrl=false`n" }
+            Set-Content $wrapperProps $props -NoNewline
+            Write-Host "[OK] Gradle wrapper uses the local distribution $localGradle" -ForegroundColor Green
+        }
+    }
     Push-Location android
     try {
         Remove-Item -Force -ErrorAction SilentlyContinue "app/build/intermediates/assets/release/app.config"
         Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "app/build/generated/assets/expo-constants"
         if ($Clean) { .\gradlew.bat clean }
-        .\gradlew.bat assembleRelease
+        $gradleArgs = @("assembleRelease", "-Dorg.gradle.internal.http.socketTimeout=120000", "-Dorg.gradle.internal.http.connectionTimeout=60000")
+        if ($WindowsTrustStore) { $gradleArgs += "-Dorg.gradle.jvmargs=-Xmx4g -Djavax.net.ssl.trustStore=NUL -Djavax.net.ssl.trustStoreType=Windows-ROOT" }
+        .\gradlew.bat @gradleArgs
         if ($LASTEXITCODE -ne 0) { Write-Host "[ERROR] Gradle build failed" -ForegroundColor Red; exit 1 }
     } finally { Pop-Location }
 

@@ -18,7 +18,7 @@
     },
     "android": {
       "package": "com.kitestrategy.app",
-      "versionCode": 1,
+      "versionCode": 3,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#080A0F"
@@ -52,7 +52,7 @@
     "extra": {
       "updateManifestUrl": "https://raw.githubusercontent.com/athavrani/QStrategy/main/Operator-Kite/app.json",
       "apkDownloadUrl": "https://github.com/athavrani/QStrategy/releases/download/kite-v0.1.0/KiteStrategy.apk",
-      "releaseNotes": "First KiteStrategy build."
+      "releaseNotes": "First KiteStrategy build: the QStrategy app on Zerodha Kite market data. Connect with a web-session token (unofficial) or an official Kite Connect token, choose instruments and ltp/quote/full modes, and run the OOBTST and breakout strategies."
     }
   }
 }
