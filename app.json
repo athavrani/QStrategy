@@ -1,14 +1,14 @@
 {
   "expo": {
     "name": "QStrategy",
-    "version": "1.4.1",
+    "version": "1.4.2",
     "android": {
-      "versionCode": 29
+      "versionCode": 30
     },
     "extra": {
       "updateFeedStub": true,
       "apkDownloadUrl": "https://github.com/athavrani/QStrategy/releases/latest/download/QStrategy.apk",
-      "releaseNotes": "Fix: Retry lock now locks on live prices even when Dhan's 09:20 candle request fails (the chain is refreshed after the candle attempt, so quotes are no longer rejected as stale). A failed 09:20 lock now says why: option chain not loaded, the Dhan HTTP status or error, a network error, or an empty reply. A strike that has not traded today no longer delays the 09:20 lock."
+      "releaseNotes": "Maintenance release: no functional changes. The app was moved into the Operator-Dhan folder of the repository and the release tooling was updated to match; update delivery is unchanged."
     }
   }
 }
