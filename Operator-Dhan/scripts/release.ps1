@@ -232,10 +232,13 @@ if (-not $SkipBuild) {
 Write-Host ""
 Write-Host ("-> Creating Git commit and version tag 'v{0}'..." -f $targetVer) -ForegroundColor Cyan
 
-git add -A
+git add -A -- .
+# The update stub at the repository root is bumped together with this app
+if (Test-Path "..\app.json") { git add -- "..\app.json" }
 
 $commitMsg = ("release: v{0}" -f $targetVer)
-git commit -m $commitMsg
+# Commit only this app (and the stub), never staged changes of another app in the repository
+git commit -m $commitMsg -- . "..\app.json"
 Write-Host ("Git commit created: '{0}'" -f $commitMsg) -ForegroundColor Green
 
 $existingTag = git tag -l ("v{0}" -f $targetVer)
@@ -247,11 +250,22 @@ git tag -a ("v{0}" -f $targetVer) -m ("Release v{0}: {1}" -f $targetVer, $Notes)
 Write-Host ("Git tag 'v{0}' created." -f $targetVer) -ForegroundColor Green
 
 # 6. Push to GitHub
+function Invoke-GitPush([string[]]$PushArgs) {
+    for ($try = 1; $try -le 4; $try++) {
+        git push @PushArgs
+        if ($LASTEXITCODE -eq 0) { return }
+        Write-Host ("[WARN] git push {0} failed (attempt {1} of 4); retrying..." -f ($PushArgs -join ' '), $try) -ForegroundColor Yellow
+        Start-Sleep -Seconds (4 * $try)
+    }
+    Write-Host ("[ERROR] git push {0} failed. The release commit and tag exist locally; fix the connection and push them before publishing." -f ($PushArgs -join ' ')) -ForegroundColor Red
+    exit 1
+}
+
 if (-not $NoPush) {
     Write-Host ""
     Write-Host "-> Pushing commits and tags to GitHub (origin main)..." -ForegroundColor Cyan
-    git push origin main
-    git push origin ("v{0}" -f $targetVer) --force
+    Invoke-GitPush @("origin", "main")
+    Invoke-GitPush @("origin", ("v{0}" -f $targetVer), "--force")
     Write-Host "[OK] Pushed to GitHub successfully!" -ForegroundColor Green
 } else {
     Write-Host "[WARN] Skipping git push (-NoPush)" -ForegroundColor Yellow

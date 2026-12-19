@@ -1,62 +1,14 @@
 {
   "expo": {
     "name": "QStrategy",
-    "slug": "qstrategy",
-    "scheme": "qstrategy",
     "version": "1.4.1",
-    "orientation": "portrait",
-    "icon": "./assets/icon.png",
-    "platforms": [
-      "android",
-      "ios"
-    ],
-    "userInterfaceStyle": "dark",
-    "splash": {
-      "image": "./assets/splash.png",
-      "backgroundColor": "#080A0F",
-      "resizeMode": "contain"
-    },
     "android": {
-      "package": "com.qstrategy.app",
-      "versionCode": 29,
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#080A0F"
-      },
-      "permissions": [
-        "USE_BIOMETRIC",
-        "USE_FINGERPRINT",
-        "VIBRATE",
-        "INTERNET",
-        "ACCESS_NETWORK_STATE",
-        "android.permission.USE_BIOMETRIC",
-        "android.permission.USE_FINGERPRINT"
-      ]
+      "versionCode": 29
     },
-    "plugins": [
-      "./plugins/withBackgroundMonitor",
-      [
-        "expo-local-authentication",
-        {
-          "faceDetectorSettings": {}
-        }
-      ],
-      [
-        "expo-notifications",
-        {
-          "icon": "./assets/notification-icon.png",
-          "color": "#10B981"
-        }
-      ]
-    ],
     "extra": {
-      "eas": {
-        "projectId": "27263f37-6b62-43e5-9d13-9dbedc987730"
-      },
-      "updateManifestUrl": "https://raw.githubusercontent.com/athavrani/QStrategy/main/app.json",
+      "updateFeedStub": true,
       "apkDownloadUrl": "https://github.com/athavrani/QStrategy/releases/latest/download/QStrategy.apk",
       "releaseNotes": "Fix: Retry lock now locks on live prices even when Dhan's 09:20 candle request fails (the chain is refreshed after the candle attempt, so quotes are no longer rejected as stale). A failed 09:20 lock now says why: option chain not loaded, the Dhan HTTP status or error, a network error, or an empty reply. A strike that has not traded today no longer delays the 09:20 lock."
-    },
-    "owner": "quantpulse"
+    }
   }
 }

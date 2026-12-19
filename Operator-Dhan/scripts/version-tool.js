@@ -19,6 +19,35 @@ function writeJson(file, data) {
   fs.writeFileSync(file, JSON.stringify(data, null, 2) + '\n', 'utf8');
 }
 
+// Installed QStrategy apps read https://raw.githubusercontent.com/athavrani/QStrategy/main/app.json to find updates.
+// The app now lives in Operator-Dhan/, so the repository root keeps a small stub with just the fields the updater reads.
+// Every version bump rewrites it, so it can never drift from Operator-Dhan/app.json.
+const stubPath = path.resolve(projectRoot, '..', 'app.json');
+
+function syncUpdateStub(app) {
+  if (!fs.existsSync(stubPath)) return;
+  let current;
+  try {
+    current = readJson(stubPath);
+  } catch {
+    return;
+  }
+  if (!current.expo?.extra?.updateFeedStub) return; // only ever overwrite a file this tool created
+  const extra = app.expo.extra || {};
+  writeJson(stubPath, {
+    expo: {
+      name: app.expo.name,
+      version: app.expo.version,
+      android: { versionCode: app.expo.android.versionCode },
+      extra: {
+        updateFeedStub: true,
+        apkDownloadUrl: extra.apkDownloadUrl,
+        releaseNotes: extra.releaseNotes,
+      },
+    },
+  });
+}
+
 const command = process.argv[2] || 'get';
 
 if (command === 'get') {
@@ -80,6 +109,7 @@ if (command === 'bump' || command === 'set') {
 
   writeJson(appJsonPath, app);
   writeJson(pkgJsonPath, pkg);
+  syncUpdateStub(app);
 
   // Update android/app/build.gradle fallback values
   if (fs.existsSync(buildGradlePath)) {
