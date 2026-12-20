@@ -104,6 +104,10 @@ if (-not $SkipBuild -and -not $PublishOnly) {
     try {
         Remove-Item -Force -ErrorAction SilentlyContinue "app/build/intermediates/assets/release/app.config"
         Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "app/build/generated/assets/expo-constants"
+        # createExpoConfig declares no inputs, so Gradle keeps its old output (the previous version) unless it is removed.
+        # In this project the task and its outputs live inside node_modules/expo-constants.
+        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "..\node_modules\expo-constants\android\build\generated\assets\expo-constants"
+        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "..\node_modules\expo-constants\android\build\intermediates\library_assets"
         if ($Clean) { .\gradlew.bat clean }
         # The build cache can restore an old app.config (it does not key on app.json), which would ship the previous version
         $gradleArgs = @("assembleRelease", "--no-build-cache", "-Dorg.gradle.internal.http.socketTimeout=120000", "-Dorg.gradle.internal.http.connectionTimeout=60000")
