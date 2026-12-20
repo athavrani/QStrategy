@@ -105,7 +105,8 @@ if (-not $SkipBuild -and -not $PublishOnly) {
         Remove-Item -Force -ErrorAction SilentlyContinue "app/build/intermediates/assets/release/app.config"
         Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "app/build/generated/assets/expo-constants"
         if ($Clean) { .\gradlew.bat clean }
-        $gradleArgs = @("assembleRelease", "-Dorg.gradle.internal.http.socketTimeout=120000", "-Dorg.gradle.internal.http.connectionTimeout=60000")
+        # The build cache can restore an old app.config (it does not key on app.json), which would ship the previous version
+        $gradleArgs = @("assembleRelease", "--no-build-cache", "-Dorg.gradle.internal.http.socketTimeout=120000", "-Dorg.gradle.internal.http.connectionTimeout=60000")
         if ($WindowsTrustStore) { $gradleArgs += "-Dorg.gradle.jvmargs=-Xmx4g -Djavax.net.ssl.trustStore=NUL -Djavax.net.ssl.trustStoreType=Windows-ROOT" }
         .\gradlew.bat @gradleArgs
         if ($LASTEXITCODE -ne 0) { Write-Host "[ERROR] Gradle build failed" -ForegroundColor Red; exit 1 }
