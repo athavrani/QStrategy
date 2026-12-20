@@ -3,7 +3,7 @@
     "name": "KiteStrategy",
     "slug": "kitestrategy",
     "scheme": "kitestrategy",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "platforms": [
@@ -18,7 +18,7 @@
     },
     "android": {
       "package": "com.kitestrategy.app",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#080A0F"
@@ -51,8 +51,8 @@
     ],
     "extra": {
       "updateManifestUrl": "https://raw.githubusercontent.com/athavrani/QStrategy/main/Operator-Kite/app.json",
-      "apkDownloadUrl": "https://github.com/athavrani/QStrategy/releases/download/kite-v0.1.0/KiteStrategy.apk",
-      "releaseNotes": "First KiteStrategy build: the QStrategy app on Zerodha Kite market data. Connect with a web-session token (unofficial) or an official Kite Connect token, choose instruments and ltp/quote/full modes, and run the OOBTST and breakout strategies."
+      "apkDownloadUrl": "https://github.com/athavrani/QStrategy/releases/download/kite-v0.2.0/KiteStrategy.apk",
+      "releaseNotes": "Sign in with Zerodha: the official Kite Connect login. You log in on Zerodha's own page in your browser and a small token service you run (backend/kite-token-worker) returns the token to the app through a one-time code protected by PKCE, so the app never sees your password or code. The manual token entry and the unofficial web-session mode are unchanged. Pre-release, signed with the Android debug key."
     }
   }
 }
