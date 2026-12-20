@@ -9,7 +9,7 @@ import {
   pickSession,
   readToken,
 } from '../services/kite/KiteWebLogin';
-import { KiteWebLoginModal, WEB_LOGIN_NOTICE } from '../components/settings/KiteWebLoginModal';
+import { KiteWebLoginModal } from '../components/settings/KiteWebLoginModal';
 import { KiteConnectionCard } from '../components/settings/KiteConnectionCard';
 import { kiteAuth } from '../services/kite/KiteAuthService';
 import { kiteVault } from '../services/kite/KiteCredentialVault';
@@ -146,8 +146,8 @@ describe('KiteWebLoginModal', () => {
     expect(web().props.onShouldStartLoadWithRequest({ url: 'https://evil.example/' })).toBe(false);
   });
 
-  it('shows the unofficial notice', () => {
-    expect(textOf(tree.root.findByProps({ testID: 'kite-weblogin-notice' }))).toBe(WEB_LOGIN_NOTICE);
+  it('shows no notice banner above the login page', () => {
+    expect(tree.root.findAllByProps({ testID: 'kite-weblogin-notice' })).toHaveLength(0);
   });
 
   it('does not read the cookies on the login screen, only once a signed-in page loads', async () => {

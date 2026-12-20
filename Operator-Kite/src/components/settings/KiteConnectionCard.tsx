@@ -10,11 +10,6 @@ import type { KiteAuthMode } from '../../services/kite/kiteConstants';
 import { useKiteConnection } from '../../hooks/useKiteConnection';
 import { confirmCredentialChange } from './biometricGate';
 
-export const ENCTOKEN_WARNING =
-  "This mode uses Zerodha's undocumented web-session token (enctoken), the one the Kite website itself uses. " +
-  'It is not an officially supported API, it may stop working at any time, and using it may conflict with Zerodha\'s terms. ' +
-  'The token expires about 06:00 IST every day, so you must paste a fresh one each morning.';
-
 export const ACCESS_TOKEN_NOTE =
   'Official Kite Connect: enter the api_key and the access_token of your own Kite Connect app. ' +
   'Never enter your api_secret here, the app does not need it. The access_token also expires about 06:00 IST.';
@@ -300,12 +295,7 @@ export function KiteConnectionCard() {
         ))}
       </View>
 
-      {mode === 'ENCTOKEN' ? (
-        <View style={styles.warningBox} testID="kite-warning">
-          <Text style={styles.warningTitle}>Unofficial, unsupported</Text>
-          <Text style={styles.warningText}>{ENCTOKEN_WARNING}</Text>
-        </View>
-      ) : (
+      {mode === 'ENCTOKEN' ? null : (
         <View style={styles.noteBox} testID="kite-official-note">
           <Text style={styles.noteText}>{ACCESS_TOKEN_NOTE}</Text>
         </View>
@@ -507,9 +497,6 @@ const useThemedStyles = createThemedStyles((colors) => ({
   modeBtnActive: { backgroundColor: colors.surfaceHover, borderColor: colors.borderActive },
   modeText: { color: colors.textSecondary, fontSize: 11, fontWeight: '600' },
   modeTextActive: { color: colors.textPrimary, fontWeight: '800' },
-  warningBox: { backgroundColor: colors.warningSubtle, borderWidth: 1, borderColor: colors.warning, borderRadius: 6, padding: 10, marginBottom: 6 },
-  warningTitle: { color: colors.warning, fontSize: 11, fontWeight: '800', marginBottom: 3 },
-  warningText: { color: colors.textPrimary, fontSize: 11, lineHeight: 16 },
   noteBox: { backgroundColor: colors.surfaceSubtle, borderLeftWidth: 3, borderLeftColor: colors.cyan, borderRadius: 6, padding: 10, marginBottom: 6 },
   noteText: { color: colors.textSecondary, fontSize: 11, lineHeight: 16 },
   input: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 8, color: colors.textPrimary, fontSize: 12, marginBottom: 8 },

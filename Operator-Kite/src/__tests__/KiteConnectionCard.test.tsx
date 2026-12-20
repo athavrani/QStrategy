@@ -45,9 +45,9 @@ describe('KiteConnectionCard: official sign-in', () => {
     });
   };
 
-  it('offers the sign-in only in the official mode, where the web-session warning is gone', async () => {
+  it('offers the sign-in only in the official mode and never shows the web-session warning', async () => {
     expect(maybe('kite-official-signin')).toHaveLength(0);
-    expect(maybe('kite-warning')).toHaveLength(1);
+    expect(maybe('kite-warning')).toHaveLength(0);
     await switchToOfficial();
     expect(maybe('kite-official-signin')).toHaveLength(1);
     expect(maybe('kite-warning')).toHaveLength(0);

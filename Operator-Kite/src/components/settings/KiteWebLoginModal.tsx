@@ -11,11 +11,6 @@ import {
   isSignedInUrl,
 } from '../../services/kite/KiteWebLogin';
 
-export const WEB_LOGIN_NOTICE =
-  'Unofficial: this signs in to the Kite website and uses its web-session token, which Zerodha does not offer as an API. ' +
-  'The app injects nothing into the page and cannot see what you type; it only reads the session after you are in, ' +
-  'then wipes the browser session.';
-
 interface Props {
   visible: boolean;
   onClose: () => void;
@@ -83,9 +78,6 @@ export function KiteWebLoginModal({ visible, onClose, onConnected }: Props) {
             <Text style={[styles.cancel, { color: colors.bearish }]}>Cancel</Text>
           </TouchableOpacity>
         </View>
-        <Text style={styles.notice} testID="kite-weblogin-notice">
-          {WEB_LOGIN_NOTICE}
-        </Text>
         {status ? (
           <Text style={styles.status} testID="kite-weblogin-status">
             {status}
@@ -123,7 +115,6 @@ const useThemedStyles = createThemedStyles((colors) => ({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 8 },
   title: { color: colors.textPrimary, fontSize: 18, fontWeight: '700' },
   cancel: { fontSize: 15, fontWeight: '700' },
-  notice: { color: colors.textMuted, fontSize: 12, paddingHorizontal: 16, paddingBottom: 8 },
   status: { color: colors.warning, fontSize: 13, paddingHorizontal: 16, paddingBottom: 8 },
   spinner: { position: 'absolute', top: 160, alignSelf: 'center', zIndex: 2 },
   web: { flex: 1, backgroundColor: colors.obsidian },
