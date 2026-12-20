@@ -16,6 +16,23 @@ const KEY_PROVIDER_URL = 'KITE_SECURE_PROVIDER_URL';
 const KEY_PROVIDER_SECRET = 'KITE_SECURE_PROVIDER_SECRET';
 const KEY_SAVED_AT = 'KITE_SECURE_SAVED_AT';
 const KEY_STREAMER = 'KITE_SECURE_STREAMER_ENABLED';
+const KEY_LOGIN_API_KEY = 'KITE_SECURE_LOGIN_API_KEY';
+const KEY_LOGIN_BACKEND = 'KITE_SECURE_LOGIN_BACKEND';
+const KEY_LOGIN_PENDING = 'KITE_SECURE_LOGIN_PENDING';
+
+/** Settings of the official sign-in: the Kite Connect api_key (public) and the token service that holds the api_secret. */
+export interface KiteLoginConfig {
+  apiKey: string;
+  /** HTTPS base URL of the token service, no trailing slash. */
+  backendUrl: string;
+}
+
+/** A sign-in that was started and has not come back yet. The verifier is the PKCE secret and never leaves the phone. */
+export interface KitePendingLogin {
+  state: string;
+  verifier: string;
+  expiresAt: number;
+}
 
 export interface KiteSession {
   mode: KiteAuthMode;
@@ -199,6 +216,49 @@ export class KiteCredentialVault {
   public async clearProvider(): Promise<void> {
     await SecureStore.deleteItemAsync(KEY_PROVIDER_URL).catch(() => {});
     await SecureStore.deleteItemAsync(KEY_PROVIDER_SECRET).catch(() => {});
+  }
+
+  public async getLoginConfig(): Promise<KiteLoginConfig | null> {
+    try {
+      const [apiKey, backendUrl] = await Promise.all([
+        SecureStore.getItemAsync(KEY_LOGIN_API_KEY),
+        SecureStore.getItemAsync(KEY_LOGIN_BACKEND),
+      ]);
+      return apiKey && backendUrl ? { apiKey, backendUrl } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  public async saveLoginConfig(cfg: KiteLoginConfig): Promise<void> {
+    await Promise.all([
+      SecureStore.setItemAsync(KEY_LOGIN_API_KEY, cfg.apiKey.trim(), SECURE),
+      SecureStore.setItemAsync(KEY_LOGIN_BACKEND, cfg.backendUrl.trim().replace(/\/+$/, ''), SECURE),
+    ]);
+  }
+
+  public async clearLoginConfig(): Promise<void> {
+    await SecureStore.deleteItemAsync(KEY_LOGIN_API_KEY).catch(() => {});
+    await SecureStore.deleteItemAsync(KEY_LOGIN_BACKEND).catch(() => {});
+  }
+
+  public async getPendingLogin(): Promise<KitePendingLogin | null> {
+    try {
+      const raw = await SecureStore.getItemAsync(KEY_LOGIN_PENDING);
+      if (!raw) return null;
+      const p = JSON.parse(raw) as KitePendingLogin;
+      return p && typeof p.state === 'string' && typeof p.verifier === 'string' && typeof p.expiresAt === 'number' ? p : null;
+    } catch {
+      return null;
+    }
+  }
+
+  public async savePendingLogin(p: KitePendingLogin): Promise<void> {
+    await SecureStore.setItemAsync(KEY_LOGIN_PENDING, JSON.stringify(p), SECURE);
+  }
+
+  public async clearPendingLogin(): Promise<void> {
+    await SecureStore.deleteItemAsync(KEY_LOGIN_PENDING).catch(() => {});
   }
 
   public async isStreamerEnabled(): Promise<boolean> {

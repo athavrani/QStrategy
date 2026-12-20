@@ -1,0 +1,13 @@
+name = "kite-token-worker"
+main = "src/worker.js"
+compatibility_date = "2024-11-01"
+
+# The api_key is public; the api_secret is NOT stored here. Set it with:  npx wrangler secret put KITE_API_SECRET
+[vars]
+KITE_API_KEY = "REPLACE_WITH_YOUR_KITE_CONNECT_API_KEY"
+APP_SCHEME = "kitestrategy"
+
+# Create the namespace with `npx wrangler kv namespace create TOKENS` and paste its id here.
+[[kv_namespaces]]
+binding = "TOKENS"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"

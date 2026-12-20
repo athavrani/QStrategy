@@ -19,6 +19,10 @@ npm run android     # needs the Android toolchain
 
 Settings → Zerodha connection.
 
+**Recommended:** *Kite Connect (official)* → **Sign in with Zerodha**. You log in on Zerodha's own page in your browser; a small token service you run (`backend/kite-token-worker`) keeps the `api_secret`, and the app never sees your password or code. Setup is in that folder's README; the design is in [KITE_AUTH_NOTES.md](./KITE_AUTH_NOTES.md).
+
+Or enter a token yourself:
+
 1. Choose a mode: `ENCTOKEN` (web-session token, as the reference desktop app; undocumented) or `ACCESS_TOKEN` (official Kite Connect api_key + access_token).
 2. Paste the token (or the whole `wss://ws.zerodha.com/?...` URL). It is stored in the device keystore only.
 3. Optionally configure a **token service** (HTTPS URL you control) and use *Fetch token*.

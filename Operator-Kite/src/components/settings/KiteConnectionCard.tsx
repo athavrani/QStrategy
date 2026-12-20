@@ -4,6 +4,7 @@ import { createThemedStyles, useTheme } from '../../theme';
 import { kiteAuth, type KiteAuthState } from '../../services/kite/KiteAuthService';
 import { kiteVault, type KiteSession } from '../../services/kite/KiteCredentialVault';
 import { kiteFeedSocket, testKiteFeedConnection } from '../../services/kite/KiteFeedSocket';
+import { callbackUrlFor, kiteOfficialLogin, type LoginState } from '../../services/kite/KiteOfficialLogin';
 import type { KiteAuthMode } from '../../services/kite/kiteConstants';
 import { useKiteConnection } from '../../hooks/useKiteConnection';
 import { confirmCredentialChange } from './biometricGate';
@@ -16,6 +17,10 @@ export const ENCTOKEN_WARNING =
 export const ACCESS_TOKEN_NOTE =
   'Official Kite Connect: enter the api_key and the access_token of your own Kite Connect app. ' +
   'Never enter your api_secret here, the app does not need it. The access_token also expires about 06:00 IST.';
+
+export const OFFICIAL_SIGNIN_NOTE =
+  'Recommended. You log in on Zerodha\'s own page in your browser, so this app never sees your password or code. ' +
+  'It needs a small token service that you run (backend/kite-token-worker); that service keeps the api_secret.';
 
 const STATUS_LABEL: Record<KiteAuthState['status'], string> = {
   UNCONFIGURED: 'NOT CONNECTED',
@@ -65,6 +70,38 @@ export function KiteConnectionCard() {
   const [providerSecret, setProviderSecret] = useState('');
   const [providerMessage, setProviderMessage] = useState<string | null>(null);
 
+  const [loginApiKey, setLoginApiKey] = useState('');
+  const [loginBackend, setLoginBackend] = useState('');
+  const [login, setLogin] = useState<LoginState>(kiteOfficialLogin.getState());
+
+  useEffect(() => kiteOfficialLogin.subscribe(setLogin), []);
+  useEffect(() => {
+    let active = true;
+    kiteVault
+      .getLoginConfig()
+      .then((c) => {
+        if (!active || !c) return;
+        setLoginApiKey(c.apiKey);
+        setLoginBackend(c.backendUrl);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+  const signIn = async () => {
+    const saved = await kiteOfficialLogin.saveConfig({ apiKey: loginApiKey, backendUrl: loginBackend });
+    if (!saved.ok) {
+      setLogin({ phase: 'ERROR', message: saved.message });
+      return;
+    }
+    if (!(await confirmCredentialChange('Authenticate to sign in with Zerodha'))) {
+      setLogin({ phase: 'ERROR', message: 'Biometric verification is required to sign in.' });
+      return;
+    }
+    await kiteOfficialLogin.start();
+  };
+
   const loadSaved = useCallback(async () => {
     const [s, p] = await Promise.all([kiteVault.getSession(), kiteVault.getProvider()]);
     // Only the masked facts about the saved token are kept in component state, never the token itself.
@@ -87,6 +124,11 @@ export function KiteConnectionCard() {
       active = false;
     };
   }, [loadSaved]);
+
+  // When the sign-in finishes (the app was brought back by the deep link), show the saved token's facts
+  useEffect(() => {
+    if (login.phase === 'DONE') void loadSaved();
+  }, [login.phase, loadSaved]);
 
   const restartFeed = () => {
     void kiteFeedSocket.retry();
@@ -257,6 +299,57 @@ export function KiteConnectionCard() {
           <Text style={styles.noteText}>{ACCESS_TOKEN_NOTE}</Text>
         </View>
       )}
+
+      {mode === 'ACCESS_TOKEN' ? (
+        <View testID="kite-official-signin">
+          <Text style={styles.label}>SIGN IN WITH ZERODHA</Text>
+          <Text style={styles.sub}>{OFFICIAL_SIGNIN_NOTE}</Text>
+          <TextInput
+            style={styles.input}
+            value={loginApiKey}
+            onChangeText={setLoginApiKey}
+            placeholder="Kite Connect api_key"
+            testID="kite-login-apikey"
+            placeholderTextColor={colors.textMuted}
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+          <TextInput
+            style={styles.input}
+            value={loginBackend}
+            onChangeText={setLoginBackend}
+            placeholder="https://kite-token-worker.your-name.workers.dev"
+            testID="kite-login-backend"
+            placeholderTextColor={colors.textMuted}
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+          {loginBackend.trim().length > 0 ? (
+            <Text style={styles.sub} testID="kite-login-callback">
+              Register this as the Redirect URL in the Kite developer console: {callbackUrlFor(loginBackend)}
+            </Text>
+          ) : null}
+          <TouchableOpacity
+            style={[styles.btn, styles.btnPrimary, (login.phase === 'WAITING' || login.phase === 'REDEEMING') && styles.disabled]}
+            onPress={signIn}
+            disabled={login.phase === 'WAITING' || login.phase === 'REDEEMING'}
+            testID="kite-login-start"
+          >
+            {login.phase === 'REDEEMING' ? (
+              <ActivityIndicator size="small" color={colors.obsidian} />
+            ) : (
+              <Text style={styles.btnPrimaryText}>Sign in with Zerodha</Text>
+            )}
+          </TouchableOpacity>
+          {login.message ? (
+            <Text style={[styles.message, { color: login.phase === 'ERROR' ? colors.warning : colors.textMuted }]} testID="kite-login-message">
+              {login.message}
+            </Text>
+          ) : null}
+          <View style={styles.divider} />
+          <Text style={styles.label}>OR ENTER A TOKEN YOURSELF</Text>
+        </View>
+      ) : null}
 
       <View style={styles.rowBetween}>
         <Text style={styles.label}>{mode === 'ENCTOKEN' ? 'ENCTOKEN OR WEBSOCKET URL' : 'API KEY AND ACCESS TOKEN'}</Text>

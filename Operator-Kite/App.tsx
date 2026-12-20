@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Linking } from 'react-native';
 import { useRadarStore } from './src/store/useRadarStore';
 import { useTheme } from './src/theme';
 import { notificationService } from './src/services/notificationService';
@@ -11,6 +11,7 @@ import { formatDateKeyIST } from './src/constants/nseHolidays';
 import { setBackgroundTickHandler, syncBackgroundMonitor } from './src/services/backgroundMonitorService';
 import { isMarketHoursIst, istClockString } from './src/services/marketdata/lockSchedule';
 import { kiteFeedSocket } from './src/services/kite/KiteFeedSocket';
+import { kiteOfficialLogin } from './src/services/kite/KiteOfficialLogin';
 import { candleRecorder } from './src/services/candles/candleRecorderInstance';
 import { startPositionMonitor, stopPositionMonitor } from './src/execution/positionMonitor';
 
@@ -23,6 +24,23 @@ export default function App() {
   const { initTheme } = useTheme();
   const [updateInfo, setUpdateInfo] = useState<UpdateCheckResult | null>(null);
   const [isUpdateModalVisible, setIsUpdateModalVisible] = useState(false);
+
+  useEffect(() => {
+    // The official Zerodha sign-in returns through kitestrategy://kite-auth?code=...: from a cold start and while running
+    const handle = (url: string | null) => {
+      if (url) void kiteOfficialLogin.handleUrl(url).catch(() => {});
+    };
+    Linking.getInitialURL().then(handle).catch(() => {});
+    const linkSub = Linking.addEventListener('url', ({ url }) => handle(url));
+    // A finished sign-in has a new token; start the live feed with it
+    const loginSub = kiteOfficialLogin.subscribe((s) => {
+      if (s.phase === 'DONE') void kiteFeedSocket.retry();
+    });
+    return () => {
+      linkSub.remove();
+      loginSub();
+    };
+  }, []);
 
   useEffect(() => {
     // 0. Initialize saved theme preference

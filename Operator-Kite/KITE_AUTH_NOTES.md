@@ -70,3 +70,33 @@ Run once with a user-supplied enctoken, read-only, nothing stored:
 * Accepts a bare token, `enctoken <token>`, or the whole WebSocket URL; the user id is read from the URL or from `/user/profile`.
 * Validated against `/user/profile`; rejected tokens move the connection to `EXPIRED` with the reason, and the WebSocket stops retrying until a new token is supplied.
 * Optional **token service**: an HTTPS endpoint you control. The device calls it with a bearer secret and expects `{"enctoken":"…","user_id":"AB1234"}` or `{"api_key":"…","access_token":"…"}` (optionally under `data`). The service is responsible for obtaining the token legitimately (for example, the official login flow). The app never holds your password, TOTP or `api_secret`.
+
+## Sign in with Zerodha (official, recommended)
+
+Settings ? Zerodha Kite connection ? *Kite Connect (official)* ? **Sign in with Zerodha**.
+
+1. The app opens `https://kite.zerodha.com/connect/login?v=3&api_key=<key>&redirect_params=st%3D<state>%26cc%3D<challenge>` in the system browser. You log in, including two-factor authentication, on Zerodha's own page; the app never sees the password or code.
+2. Zerodha redirects to the token service you registered as the Redirect URL (`<service>/callback`), which holds the `api_secret`, exchanges the `request_token` (`POST /session/token`, checksum `SHA256(api_key + request_token + api_secret)`) and keeps the `access_token` for two minutes under a one-time code.
+3. The service returns a page that opens `kitestrategy://kite-auth?code=<code>&state=<state>`. The access token is never in a URL.
+4. The app checks `state`, then `POST <service>/redeem {code, verifier}`. The service releases the token once, only if `SHA256(verifier)` equals the challenge sent in step 1 (PKCE, RFC 7636). The app then connects in ACCESS_TOKEN mode.
+
+Why PKCE and `state`: an Android custom URL scheme can be claimed by another installed app. Such an app could read the deep link, but the code is useless without the verifier, which never leaves this phone, and `state` ties the returning link to the sign-in this app started. A stray link with the wrong `state` does not cancel a sign-in that is still waiting.
+
+Reference service: `backend/kite-token-worker/` (Cloudflare Worker, setup in its README). It is tested together with the app code in `src/__tests__/KiteOfficialLogin.test.ts`.
+
+Not verified live: the redirect, the exchange and the ACCESS_TOKEN WebSocket and REST calls need a Kite Connect api_key and a deployed service, which I did not have. Everything on the wire was tested against fakes built from the documentation.
+
+## Why the app does not fetch the `enctoken` from a web login
+
+Considered and rejected:
+
+| Idea | Result |
+|---|---|
+| Read the `Cookie` header or `document.cookie` | A web page cannot read another origin's cookies, and the Kite session cookies are, as far as I could tell, `HttpOnly`, so not even same-origin script sees them (not verified; DevTools shows them because it sees raw requests). A bookmarklet or injected script cannot do it either. |
+| Log in inside the app's WebView and read the cookie with the native cookie store | Technically possible on Android (the native `CookieManager` returns `HttpOnly` cookies) but the app would host Zerodha's login page: it could capture the password and TOTP, and it would harvest the web session of the Kite site, which is the unsupported interface this document already flags. Embedded login is discouraged for native apps (RFC 8252). |
+| Browser extension or desktop helper | Works, but still extracts the web session, and the token then has to be moved to the phone. |
+| Script the login with the user id, password and TOTP secret | Not built: it needs the password and the TOTP secret stored, and automated login is the pattern brokers prohibit. |
+
+None of these removes the daily login: every Zerodha token lapses at about 06:00 IST and re-login needs two-factor authentication.
+
+The official `/session/token` response also contains an `enctoken` field. The app does not use it: it is the web-session token, and it was never tested against the official endpoints.
