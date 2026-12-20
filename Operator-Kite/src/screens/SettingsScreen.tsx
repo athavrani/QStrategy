@@ -77,7 +77,7 @@ export function SettingsScreen() {
         await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         Alert.alert(
           '✅ Up to Date',
-          `You are running the latest version of QStrategy (v${result.currentVersion}).`
+          `You are running the latest version of KiteStrategy (v${result.currentVersion}).`
         );
       }
     } catch (e: any) {
@@ -214,7 +214,7 @@ export function SettingsScreen() {
         <TouchableOpacity style={styles.settingRow} onPress={openBatterySettings}>
           <View style={{ flex: 1, paddingRight: 12 }}>
             <Text style={styles.settingTitle}>Battery settings</Text>
-            <Text style={styles.settingSub}>Set QStrategy to Unrestricted so Android does not stop it</Text>
+            <Text style={styles.settingSub}>Set KiteStrategy to Unrestricted so Android does not stop it</Text>
           </View>
           <Text style={styles.settingTitle}>Open</Text>
         </TouchableOpacity>
@@ -270,7 +270,7 @@ export function SettingsScreen() {
       <View style={styles.card}>
         <View style={styles.statusRow}>
           <View>
-            <Text style={styles.gatewayTitle}>QStrategy Terminal</Text>
+            <Text style={styles.gatewayTitle}>KiteStrategy Terminal</Text>
             <Text style={styles.gatewaySub}>
               Installed: v{currentAppVer.version} (Build {currentAppVer.versionCode})
             </Text>

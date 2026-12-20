@@ -22,7 +22,7 @@ export function HeaderBar({ istTime = '09:15:00 IST', marketStatus = 'REGULAR_HO
         <Text style={styles.brandIcon}>⚡</Text>
         <View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Text style={styles.brandTitle}>QStrategy Radar</Text>
+            <Text style={styles.brandTitle}>KiteStrategy Radar</Text>
             {isKiteActive && (
               <View style={styles.streamPill}>
                 <Text style={styles.streamPillText}>⚡ KITE STREAM</Text>

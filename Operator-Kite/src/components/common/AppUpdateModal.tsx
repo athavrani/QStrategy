@@ -58,7 +58,7 @@ export function AppUpdateModal({
             <View style={styles.headerTextCol}>
               <Text style={styles.title}>New Version Available</Text>
               <Text style={styles.subtitle}>
-                An updated release of QStrategy is ready!
+                An updated release of KiteStrategy is ready!
               </Text>
             </View>
           </View>

@@ -86,14 +86,26 @@ Reference service: `backend/kite-token-worker/` (Cloudflare Worker, setup in its
 
 Not verified live: the redirect, the exchange and the ACCESS_TOKEN WebSocket and REST calls need a Kite Connect api_key and a deployed service, which I did not have. Everything on the wire was tested against fakes built from the documentation.
 
-## Why the app does not fetch the `enctoken` from a web login
+## Free-tier web login (opt-in, unofficial)
 
-Considered and rejected:
+Kite Connect API keys are a paid subscription, so ENCTOKEN mode offers **Log in to Zerodha here (free, no API key)**. It was first rejected (see the table below) and was added later at the owner's request as an explicit opt-in. It is not the recommended route.
+
+How it works (`KiteWebLogin.ts`, `KiteWebLoginModal.tsx`):
+
+* A `react-native-webview` loads `https://kite.zerodha.com/` in an incognito session with shared and third-party cookies off, a single window, no file access and no mixed content.
+* Navigation is limited to https `kite.zerodha.com`; anything else is blocked.
+* No JavaScript is injected and there is no `onMessage` bridge, so the app code never sees what is typed on the page (password, TOTP).
+* Once the URL is a signed-in page (`/dashboard`, `/positions`, ...), the native `CookieManager` (`@react-native-cookies/cookies`) reads `enctoken` for `kite.zerodha.com`. The native store returns `HttpOnly` cookies as well.
+* The token is validated against Zerodha (`/user/profile`) and saved to the keystore. On success the WebView cookies are wiped; on failure they are kept so the user can retry; Cancel wipes them.
+* The action is gated by the device-authentication prompt used for other credential changes.
+
+Risks: it relies on Zerodha's undocumented web session and can break without notice; embedded login is discouraged for native apps (RFC 8252); Zerodha's login page may behave differently inside Android WebView; logging in here may end other web sessions. Not tested on a real device.
+
+## Other ways to get the `enctoken` that were considered and rejected
 
 | Idea | Result |
 |---|---|
 | Read the `Cookie` header or `document.cookie` | A web page cannot read another origin's cookies, and the Kite session cookies are, as far as I could tell, `HttpOnly`, so not even same-origin script sees them (not verified; DevTools shows them because it sees raw requests). A bookmarklet or injected script cannot do it either. |
-| Log in inside the app's WebView and read the cookie with the native cookie store | Technically possible on Android (the native `CookieManager` returns `HttpOnly` cookies) but the app would host Zerodha's login page: it could capture the password and TOTP, and it would harvest the web session of the Kite site, which is the unsupported interface this document already flags. Embedded login is discouraged for native apps (RFC 8252). |
 | Browser extension or desktop helper | Works, but still extracts the web session, and the token then has to be moved to the phone. |
 | Script the login with the user id, password and TOTP secret | Not built: it needs the password and the TOTP secret stored, and automated login is the pattern brokers prohibit. |
 

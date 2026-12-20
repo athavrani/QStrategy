@@ -27,7 +27,7 @@ export const notificationService = {
 
       if (Platform.OS === 'android') {
         await Notifications.setNotificationChannelAsync('qstrategy_signals', {
-          name: 'QStrategy Signals',
+          name: 'KiteStrategy Signals',
           importance: Notifications.AndroidImportance.MAX,
           vibrationPattern: [0, 250, 250, 250],
           lightColor: '#10B981',

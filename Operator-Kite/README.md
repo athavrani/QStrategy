@@ -21,6 +21,8 @@ Settings → Zerodha connection.
 
 **Recommended:** *Kite Connect (official)* → **Sign in with Zerodha**. You log in on Zerodha's own page in your browser; a small token service you run (`backend/kite-token-worker`) keeps the `api_secret`, and the app never sees your password or code. Setup is in that folder's README; the design is in [KITE_AUTH_NOTES.md](./KITE_AUTH_NOTES.md).
 
+**Free tier (no API key, unofficial):** in `ENCTOKEN` mode tap **Log in to Zerodha here (free, no API key)**. You log in on kite.zerodha.com inside a locked-down in-app browser (private session, kite.zerodha.com only, no injected scripts); the app reads the `enctoken` session cookie with the native cookie store, validates it, saves it to the keystore and wipes the browser cookies. This uses Zerodha's undocumented web session and can stop working without notice; the app never reads your password or TOTP. Details in [KITE_AUTH_NOTES.md](./KITE_AUTH_NOTES.md).
+
 Or enter a token yourself:
 
 1. Choose a mode: `ENCTOKEN` (web-session token, as the reference desktop app; undocumented) or `ACCESS_TOKEN` (official Kite Connect api_key + access_token).

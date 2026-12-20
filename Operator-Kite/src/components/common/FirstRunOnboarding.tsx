@@ -54,7 +54,7 @@ export function FirstRunOnboarding({ onOpenSettings }: Props): React.JSX.Element
       <View style={styles.backdrop}>
         <View style={styles.card}>
           <Text style={styles.title}>Connect your Zerodha account</Text>
-          <Text style={styles.body}>QStrategy needs a Zerodha Kite token of your own to show live prices and signals.</Text>
+          <Text style={styles.body}>KiteStrategy needs a Zerodha Kite token of your own to show live prices and signals.</Text>
           <Text style={styles.step}>1. Log in to Kite (kite.zerodha.com) and copy your session token (enctoken), or the whole WebSocket URL a desktop app shows.</Text>
           <Text style={styles.step}>2. Paste it in Settings, in the Zerodha connection card, and tap Save &amp; Connect.</Text>
           <Text style={styles.step}>3. Prefer an official key? Switch to Kite Connect there and enter your api_key and access_token.</Text>

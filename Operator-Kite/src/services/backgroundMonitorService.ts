@@ -28,12 +28,12 @@ const keepAliveTask = async (): Promise<void> => {
 };
 
 const SERVICE_OPTIONS = {
-  taskName: 'QStrategyMonitor',
-  taskTitle: 'QStrategy is monitoring',
+  taskName: 'KiteStrategyMonitor',
+  taskTitle: 'KiteStrategy is monitoring',
   taskDesc: 'Watching strikes, locks and exits so alerts fire with the app closed',
   taskIcon: { name: 'notification_icon', type: 'drawable' },
   color: '#10B981',
-  linkingURI: 'qstrategy://',
+  linkingURI: 'kitestrategy://',
 };
 
 /** On by default; only an explicit opt-out disables it. */
@@ -83,7 +83,7 @@ export async function syncBackgroundMonitor(): Promise<boolean> {
   return startBackgroundMonitor();
 }
 
-/** Opens Android's battery optimisation list so QStrategy can be set to "Unrestricted". */
+/** Opens Android's battery optimisation list so KiteStrategy can be set to "Unrestricted". */
 export function openBatterySettings(): void {
   if (Platform.OS !== 'android') return;
   Linking.sendIntent('android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS').catch(() => {

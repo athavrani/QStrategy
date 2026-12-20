@@ -5,6 +5,7 @@ import { kiteAuth, type KiteAuthState } from '../../services/kite/KiteAuthServic
 import { kiteVault, type KiteSession } from '../../services/kite/KiteCredentialVault';
 import { kiteFeedSocket, testKiteFeedConnection } from '../../services/kite/KiteFeedSocket';
 import { callbackUrlFor, kiteOfficialLogin, type LoginState } from '../../services/kite/KiteOfficialLogin';
+import { KiteWebLoginModal } from './KiteWebLoginModal';
 import type { KiteAuthMode } from '../../services/kite/kiteConstants';
 import { useKiteConnection } from '../../hooks/useKiteConnection';
 import { confirmCredentialChange } from './biometricGate';
@@ -73,6 +74,16 @@ export function KiteConnectionCard() {
   const [loginApiKey, setLoginApiKey] = useState('');
   const [loginBackend, setLoginBackend] = useState('');
   const [login, setLogin] = useState<LoginState>(kiteOfficialLogin.getState());
+  const [webLoginOpen, setWebLoginOpen] = useState(false);
+
+  const openWebLogin = async () => {
+    setMessage(null);
+    if (!(await confirmCredentialChange('Authenticate to log in to Zerodha'))) {
+      setMessage('Biometric verification is required to log in.');
+      return;
+    }
+    setWebLoginOpen(true);
+  };
 
   useEffect(() => kiteOfficialLogin.subscribe(setLogin), []);
   useEffect(() => {
@@ -351,6 +362,20 @@ export function KiteConnectionCard() {
         </View>
       ) : null}
 
+      {mode === 'ENCTOKEN' ? (
+        <View testID="kite-weblogin-section">
+          <TouchableOpacity style={[styles.btn, styles.btnPrimary, busy !== null && styles.disabled]} onPress={openWebLogin} disabled={busy !== null} testID="kite-weblogin-open">
+            <Text style={styles.btnPrimaryText}>Log in to Zerodha here (free, no API key)</Text>
+          </TouchableOpacity>
+          <Text style={styles.sub}>
+            Opens the Kite website in the app. You type your password and two-factor code on Zerodha's page; the app then
+            picks up the session and removes it from the browser.
+          </Text>
+          <View style={styles.divider} />
+          <Text style={styles.label}>OR PASTE A TOKEN YOURSELF</Text>
+        </View>
+      ) : null}
+
       <View style={styles.rowBetween}>
         <Text style={styles.label}>{mode === 'ENCTOKEN' ? 'ENCTOKEN OR WEBSOCKET URL' : 'API KEY AND ACCESS TOKEN'}</Text>
         <TouchableOpacity onPress={() => setShowSecrets((v) => !v)} testID="kite-toggle-visible">
@@ -455,6 +480,15 @@ export function KiteConnectionCard() {
           {providerMessage}
         </Text>
       ) : null}
+      <KiteWebLoginModal
+        visible={webLoginOpen}
+        onClose={() => setWebLoginOpen(false)}
+        onConnected={() => {
+          void loadSaved();
+          setMessage('Connected. The live feed is starting.');
+          restartFeed();
+        }}
+      />
     </View>
   );
 }
