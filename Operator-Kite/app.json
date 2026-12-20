@@ -3,7 +3,7 @@
     "name": "KiteStrategy",
     "slug": "kitestrategy",
     "scheme": "kitestrategy",
-    "version": "0.3.0",
+    "version": "0.3.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "platforms": [
@@ -18,7 +18,7 @@
     },
     "android": {
       "package": "com.kitestrategy.app",
-      "versionCode": 5,
+      "versionCode": 6,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#080A0F"
@@ -51,8 +51,8 @@
     ],
     "extra": {
       "updateManifestUrl": "https://raw.githubusercontent.com/athavrani/QStrategy/main/Operator-Kite/app.json",
-      "apkDownloadUrl": "https://github.com/athavrani/QStrategy/releases/download/kite-v0.3.0/KiteStrategy.apk",
-      "releaseNotes": "Free-tier login: opt-in 'Log in to Zerodha here (free, no API key)' in ENCTOKEN mode. Restricted in-app WebView (kite.zerodha.com only, incognito, no injected scripts) with native cookie read; token validated, stored in keystore, cookies wiped. Unofficial web-session route; official Kite Connect sign-in remains recommended. Branding fixes in update dialog, onboarding, header, settings and notifications; background-notification deep link now opens Kite app (kitestrategy://). Debug-signed APK; not yet device-tested."
+      "apkDownloadUrl": "https://github.com/athavrani/QStrategy/releases/download/kite-v0.3.1/KiteStrategy.apk",
+      "releaseNotes": "Removed the 'Unofficial, unsupported' warning box from the web-session (enctoken) settings and the notice banner on the in-app Zerodha login screen. No functional changes. Debug-signed APK."
     }
   }
 }
