@@ -3,7 +3,7 @@
     "name": "KiteStrategy",
     "slug": "kitestrategy",
     "scheme": "kitestrategy",
-    "version": "0.4.1",
+    "version": "0.4.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "platforms": [
@@ -18,7 +18,7 @@
     },
     "android": {
       "package": "com.kitestrategy.app",
-      "versionCode": 8,
+      "versionCode": 9,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#080A0F"
@@ -51,8 +51,8 @@
     ],
     "extra": {
       "updateManifestUrl": "https://raw.githubusercontent.com/athavrani/QStrategy/main/Operator-Kite/app.json",
-      "apkDownloadUrl": "https://github.com/athavrani/QStrategy/releases/download/kite-v0.4.1/KiteStrategy.apk",
-      "releaseNotes": "Fixes the version shown under App Version & Updates: the APK now reports its real version, so the app no longer offers an update that is already installed. Includes the GAP-F strategy from 0.4.0."
+      "apkDownloadUrl": "https://github.com/athavrani/QStrategy/releases/download/kite-v0.4.2/KiteStrategy.apk",
+      "releaseNotes": "GAP-F now appears on the Signals tab: a Gap-F filter chip and a status card showing the gap, the first-candle lines, the trade, the stop and the half-booking level."
     }
   }
 }
