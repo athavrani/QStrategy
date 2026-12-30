@@ -3,7 +3,7 @@
     "name": "KiteStrategy",
     "slug": "kitestrategy",
     "scheme": "kitestrategy",
-    "version": "0.4.2",
+    "version": "0.4.3",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "platforms": [
@@ -18,7 +18,7 @@
     },
     "android": {
       "package": "com.kitestrategy.app",
-      "versionCode": 9,
+      "versionCode": 10,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#080A0F"
@@ -51,8 +51,8 @@
     ],
     "extra": {
       "updateManifestUrl": "https://raw.githubusercontent.com/athavrani/QStrategy/main/Operator-Kite/app.json",
-      "apkDownloadUrl": "https://github.com/athavrani/QStrategy/releases/download/kite-v0.4.2/KiteStrategy.apk",
-      "releaseNotes": "GAP-F now appears on the Signals tab: a Gap-F filter chip and a status card showing the gap, the first-candle lines, the trade, the stop and the half-booking level."
+      "apkDownloadUrl": "https://github.com/athavrani/QStrategy/releases/download/kite-v0.4.3/KiteStrategy.apk",
+      "releaseNotes": "GAP-F detail view: tap the GAP-F card on the Signals tab to see all 5 steps (gap check, first 5-min candle lines, breakout watch, entry, exit management), like the OOBTST and Breakout views."
     }
   }
 }
