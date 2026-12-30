@@ -170,6 +170,34 @@ describe('exit rules', () => {
   });
 });
 
+describe('GAP-F on the Signals tab', () => {
+  const { describeGapF, GapFPlugin } = require('../strategies/plugins/GapFPlugin');
+  const { strategyRegistry } = require('../strategies');
+
+  test('is registered under its own Gap-F category', () => {
+    expect(strategyRegistry.get('GAP_F')).toBe(GapFPlugin);
+    expect(strategyRegistry.getByCategory('GAP_BREAKOUT').map((p: any) => p.id)).toEqual(['GAP_F']);
+  });
+
+  test('explains every stage of the day', () => {
+    expect(describeGapF(undefined, '09:10:00')).toMatchObject({ status: 'PREPARING' });
+    expect(describeGapF({ status: 'NO_GAP', gapPct: 0.24, direction: null }, 't')).toMatchObject({ status: 'COMPLETED', statusBadgeText: 'NO GAP • NO TRADE' });
+
+    const armed = describeGapF({ status: 'ARMED', gapPct: 0.37, direction: 'UP', highLine: 22383.45, lowLine: 22299.25 }, 't');
+    expect(armed).toMatchObject({ status: 'ARMED', statusBadgeText: 'LINES SET' });
+    expect(armed.primaryMetricValue).toBe('5-min close > 22383.45 → buy ATM CE');
+
+    const trade = { symbol: 'NIFTY 22400 CE', strike: 22400, securityId: '1', segment: 'NSE_FNO' as const, entryPremium: 140, entryTime: '09:35:00' };
+    const live = describeGapF({
+      status: 'IN_TRADE', gapPct: 0.37, direction: 'UP', side: 'CE', highLine: 22383.45, lowLine: 22299.25,
+      entrySpot: 22393.8, slSpot: 22362.5, slPoints: 31.3, bookSpot: 22433.8, trade,
+    }, 't');
+    expect(live.headline).toBe('BUY NIFTY 22400 CE @ ₹140.00 (09:35:00)');
+    expect(live.stopLoss).toBe('NIFTY 22362.50 (31.30 pts)');
+    expect(live.target).toContain('Half at NIFTY 22433.80 (+40)');
+  });
+});
+
 describe('GAP-F in the strategy engine', () => {
   const fakeLatch = (): LatchPort => {
     const taken = new Set<string>();

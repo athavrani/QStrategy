@@ -1,10 +1,12 @@
 import React from 'react';
 import { MarketSessionStatus, StockRadarItem, NiftyBreakout180State } from '../types/mobile';
+import type { GapFLiveState } from './GapFStrategy';
 
 export type StrategyCategory = 
   | 'INDEX_OPTIONS' 
   | 'EQUITY_RADAR' 
   | 'MOMENTUM_BREAKOUT' 
+  | 'GAP_BREAKOUT' 
   | 'MEAN_REVERSION';
 
 export type StrategyExecutionStyle = 
@@ -86,6 +88,7 @@ export interface StrategyContext {
   oobtstLiveState?: OobtstLiveState;
   breakout180LiveState?: NiftyBreakout180State;
   sensexOobtstLiveState?: OobtstLiveState;
+  gapFLiveState?: GapFLiveState;
 }
 
 export interface StrategySignalOutput {

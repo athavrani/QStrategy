@@ -37,6 +37,7 @@ export function SignalsScreen({ onNavigateToOptions }: SignalsScreenProps = {}) 
     oobtstState,
     sensexOobtstState,
     niftyBreakout180,
+    gapFState,
     signalsTodayCount,
     netPointsCaptured,
     isRefreshing,
@@ -51,6 +52,7 @@ export function SignalsScreen({ onNavigateToOptions }: SignalsScreenProps = {}) 
       oobtstState: s.oobtstState,
       sensexOobtstState: s.sensexOobtstState,
       niftyBreakout180: s.niftyBreakout180,
+      gapFState: s.gapFState,
       signalsTodayCount: s.signalsTodayCount,
       netPointsCaptured: s.netPointsCaptured,
       isRefreshing: s.isRefreshing,
@@ -85,6 +87,7 @@ export function SignalsScreen({ onNavigateToOptions }: SignalsScreenProps = {}) 
     oobtstLiveState: oobtstState || undefined,
     breakout180LiveState: niftyBreakout180 || undefined,
     sensexOobtstLiveState: sensexOobtstState || undefined,
+    gapFLiveState: gapFState || undefined,
   };
 
   const allPlugins = strategyRegistry.getAll();
@@ -170,6 +173,14 @@ export function SignalsScreen({ onNavigateToOptions }: SignalsScreenProps = {}) 
         >
           <Text style={[styles.chipText, categoryFilter === 'MOMENTUM_BREAKOUT' && styles.chipTextActive]}>
             🚀 9:25 Breakout
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.chip, categoryFilter === 'GAP_BREAKOUT' && styles.chipActive]}
+          onPress={() => setCategoryFilter('GAP_BREAKOUT')}
+        >
+          <Text style={[styles.chipText, categoryFilter === 'GAP_BREAKOUT' && styles.chipTextActive]}>
+            ⚡ Gap-F
           </Text>
         </TouchableOpacity>
       </View>
@@ -318,6 +329,7 @@ const useThemedStyles = createThemedStyles((colors) => ({
     borderBottomWidth: 1,
     borderBottomColor: colors.divider,
     gap: 6,
+    flexWrap: 'wrap',
   },
   chip: {
     paddingHorizontal: 8,
