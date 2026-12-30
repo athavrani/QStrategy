@@ -100,6 +100,13 @@ if (-not $SkipBuild -and -not $PublishOnly) {
             Write-Host "[OK] Gradle wrapper uses the local distribution $localGradle" -ForegroundColor Green
         }
     }
+    # The android/ folder is generated once and then reused, so its native version would stay at whatever it was first
+    # generated with. The installed app reads its version from the native manifest, so it must follow app.json.
+    $gradleFile = "android\app\build.gradle"
+    $gradleText = Get-Content $gradleFile -Raw
+    $gradleText = $gradleText -replace 'versionCode\s+\d+', "versionCode $targetCode" -replace 'versionName\s+"[^"]*"', "versionName `"$targetVer`""
+    Set-Content $gradleFile $gradleText -NoNewline
+    Write-Host "[OK] android/app/build.gradle set to v$targetVer (build $targetCode)" -ForegroundColor Green
     Push-Location android
     try {
         Remove-Item -Force -ErrorAction SilentlyContinue "app/build/intermediates/assets/release/app.config"
@@ -128,6 +135,18 @@ if (-not $SkipBuild -and -not $PublishOnly) {
     if ("{0}|{1}" -f $cfg.version, $cfg.android.versionCode -ne ("{0}|{1}" -f $targetVer, $targetCode)) {
         Write-Host ("[ERROR] APK embeds v{0} (build {1}), expected v{2} (build {3})" -f $cfg.version, $cfg.android.versionCode, $targetVer, $targetCode) -ForegroundColor Red
         exit 1
+    }
+    # The version the phone reports comes from the native manifest, not from the bundled app.json
+    $aapt = Get-ChildItem "$($env:ANDROID_HOME)\build-tools" -Recurse -Filter aapt.exe -ErrorAction SilentlyContinue | Sort-Object FullName | Select-Object -Last 1
+    if ($aapt) {
+        $badging = (& $aapt.FullName dump badging $sourceApk | Select-String "^package:").Line
+        if ($badging -notmatch "versionCode='$targetCode'" -or $badging -notmatch "versionName='$([regex]::Escape($targetVer))'") {
+            Write-Host "[ERROR] The APK's native version is wrong. Expected v$targetVer (build $targetCode), got: $badging" -ForegroundColor Red
+            exit 1
+        }
+        Write-Host "[OK] APK native version is v$targetVer (build $targetCode)" -ForegroundColor Green
+    } else {
+        Write-Host "[WARN] aapt not found; the APK's native version was not verified" -ForegroundColor Yellow
     }
     Copy-Item $sourceApk "KiteStrategy.apk" -Force
     Copy-Item $sourceApk $versionedApk -Force
