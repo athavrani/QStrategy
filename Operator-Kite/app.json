@@ -3,7 +3,7 @@
     "name": "KiteStrategy",
     "slug": "kitestrategy",
     "scheme": "kitestrategy",
-    "version": "0.3.1",
+    "version": "0.4.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "platforms": [
@@ -18,7 +18,7 @@
     },
     "android": {
       "package": "com.kitestrategy.app",
-      "versionCode": 6,
+      "versionCode": 7,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#080A0F"
@@ -51,8 +51,8 @@
     ],
     "extra": {
       "updateManifestUrl": "https://raw.githubusercontent.com/athavrani/QStrategy/main/Operator-Kite/app.json",
-      "apkDownloadUrl": "https://github.com/athavrani/QStrategy/releases/download/kite-v0.3.1/KiteStrategy.apk",
-      "releaseNotes": "Removed the 'Unofficial, unsupported' warning box from the web-session (enctoken) settings and the notice banner on the in-app Zerodha login screen. No functional changes. Debug-signed APK."
+      "apkDownloadUrl": "https://github.com/athavrani/QStrategy/releases/download/kite-v0.4.0/KiteStrategy.apk",
+      "releaseNotes": "Adds the GAP-F strategy (Gap + First 5-Min Candle): NIFTY gap of 0.3% or more, entry on a 5-min close outside the first candle, stop at the breakout candle, half booked at +40 points, exit at 15:15. Alerts and journal only."
     }
   }
 }
