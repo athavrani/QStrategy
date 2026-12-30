@@ -24,6 +24,9 @@ import { indexSecurityId, indexSubscriptions, stockSecurityId, stockSubscription
 import { niftyOptionFeedService } from '../services/niftyOptionFeedService';
 import { sensexOptionFeedService } from '../services/sensexOptionFeedService';
 import { OobtstLiveState } from '../strategies/types';
+import type { GapFLiveState } from '../strategies/GapFStrategy';
+import { GAP_F_EXIT_SEC, GAP_F_SESSION_OPEN_SEC } from '../strategies/GapFStrategy';
+import { gapFFeedService } from '../services/gapFFeedServiceInstance';
 import { formatDateKeyIST } from '../constants/nseHolidays';
 import { avgVolumeService } from '../services/AvgVolumeService';
 import { prevCloseBook } from '../services/marketdata/PrevCloseBook';
@@ -67,6 +70,9 @@ interface RadarStoreState {
   sensexOobtstState: OobtstLiveState | null;
   sensexOobtstTargetPremium: number;
 
+  // Strategy 5: GAP-F (Gap + First 5-Min Candle)
+  gapFState: GapFLiveState | null;
+
   // Audit Journal
   journal: SignalJournalItem[];
   /** Overnight OOBTST positions from earlier sessions awaiting their morning exit. */
@@ -96,6 +102,8 @@ interface RadarStoreState {
   clearSelectedStock: () => void;
   setIstTime: (timeStr: string) => void;
   runClockEvaluation: () => void;
+  /** Replays GAP-F from the recorded NIFTY candles and journals its entry and exit; runs from the app clock. */
+  runGapFEvaluation: () => void;
   setOobtstTargetPremium: (target: number) => Promise<boolean>;
   setBreakoutThreshold: (target: number) => Promise<boolean>;
   setSensexOobtstTargetPremium: (target: number) => Promise<boolean>;
@@ -119,6 +127,7 @@ const LOCK_WINDOW_START_SEC = 9 * 3600 + 19 * 60 + 58;
 // Runs past the 09:20:05 lock and its candle-open fetch retries (deadline 09:21:05)
 const LOCK_WINDOW_END_SEC = 9 * 3600 + 21 * 60 + 10;
 let lastLockSyncAt = 0;
+let gapFBusy = false;
 
 function withNewEntries(prev: RadarStoreState, entries: SignalJournalItem[]): Partial<RadarStoreState> {
   return {
@@ -154,6 +163,7 @@ export const useRadarStore = create<RadarStoreState>((set, get) => ({
   breakoutThreshold: 180.00,
   sensexOobtstState: null,
   sensexOobtstTargetPremium: 100.00,
+  gapFState: null,
 
   journal: [],
   carryTrades: [],
@@ -599,6 +609,30 @@ export const useRadarStore = create<RadarStoreState>((set, get) => ({
         if (entries.length > 0) set((prev) => withNewEntries(prev, entries));
       })
       .catch(() => {});
+  },
+
+  runGapFEvaluation: () => {
+    const s = get();
+    if (!s.latchServiceInitialized || s.niftySpot <= 0 || gapFBusy) return;
+    const sec = parseClockSeconds(s.istTime);
+    // The exit time is included, so the 15:15 square-off is detected on the first second after it
+    if (sec === null || sec < GAP_F_SESSION_OPEN_SEC || sec > GAP_F_EXIT_SEC + 60) return;
+
+    gapFBusy = true;
+    gapFFeedService
+      .evaluate(s.istTime, s.niftySpot)
+      .then(async (gapF) => {
+        if (!gapF) return;
+        const changed = JSON.stringify(gapF) !== JSON.stringify(get().gapFState);
+        if (changed) set({ gapFState: gapF });
+        if (!gapF.trade) return;
+        const entries = await strategyEngine.evaluate({ istTime: s.istTime, gapF }, [STRATEGY_IDS.GAP_F]);
+        if (entries.length > 0) set((prev) => withNewEntries(prev, entries));
+      })
+      .catch(() => {})
+      .then(() => {
+        gapFBusy = false;
+      });
   },
 
   setOobtstTargetPremium: async (target: number) => {

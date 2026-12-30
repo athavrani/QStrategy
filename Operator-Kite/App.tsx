@@ -20,6 +20,7 @@ export default function App() {
   const ensureLatchReady = useRadarStore((s) => s.ensureLatchReady);
   const setIstTime = useRadarStore((s) => s.setIstTime);
   const runClockEvaluation = useRadarStore((s) => s.runClockEvaluation);
+  const runGapFEvaluation = useRadarStore((s) => s.runGapFEvaluation);
   const initStreamer = useRadarStore((s) => s.initStreamer);
   const { initTheme } = useTheme();
   const [updateInfo, setUpdateInfo] = useState<UpdateCheckResult | null>(null);
@@ -78,6 +79,7 @@ export default function App() {
       // Flushes, selects contracts and reconciles candles; runs from the background loop too
       candleRecorder.tick();
       runClockEvaluation();
+      runGapFEvaluation();
     };
     const clockTimer = setInterval(() => {
       evaluateClock();

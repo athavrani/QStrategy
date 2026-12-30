@@ -115,6 +115,16 @@ export const notificationService = {
     } catch {}
   },
 
+  // GAP-F: entry, half-booking and exit alerts of the Gap + First 5-Min Candle strategy
+  async notifyGapF(title: string, body: string) {
+    try {
+      await Notifications.scheduleNotificationAsync({
+        content: { title, body, data: { strategy: 'GAP_F' }, sound: true },
+        trigger: null,
+      });
+    } catch {}
+  },
+
   // Order proposal waiting for the user's confirmation (live orders are never sent without it)
   async notifyOrderAwaitingConfirm(symbol: string, quantity: number, price: number, expiresInSec: number) {
     try {

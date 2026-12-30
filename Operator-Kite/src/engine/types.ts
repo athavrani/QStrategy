@@ -1,5 +1,6 @@
 import type { StockRadarItem, NiftyBreakout180State } from '../types/mobile';
 import type { OobtstLiveState } from '../strategies/types';
+import type { GapFLiveState } from '../strategies/GapFStrategy';
 import type { AcquireAlertLatchDetails, CrossoverTriggerState } from '../services/alertLatchService';
 
 /** An overnight (BTST) position carried from an earlier session that still needs its morning exit. */
@@ -21,6 +22,7 @@ export interface EngineContext {
   breakout?: NiftyBreakout180State | null;
   niftyOobtst?: OobtstLiveState | null;
   sensexOobtst?: OobtstLiveState | null;
+  gapF?: GapFLiveState | null;
   carry?: CarryTrade[];
 }
 

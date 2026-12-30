@@ -3,6 +3,7 @@ import type { OobtstLiveState } from '../strategies/types';
 import type { CarryTrade, EngineContext, EngineStrategy, ExecutionHint, ExitEvent, SignalEvent } from './types';
 import { NIFTY_LOT_SIZE, SENSEX_LOT_SIZE } from '../constants/lotSizes';
 import { parseClockSeconds } from './clockTriggers';
+import { GAP_F_BOOK_POINTS, gapFPnlPoints } from '../strategies/GapFStrategy';
 
 export const STRATEGY_IDS = {
   VOLUME_CROSSOVER: '20D_CROSSOVER',
@@ -10,6 +11,7 @@ export const STRATEGY_IDS = {
   OOBTST_NIFTY: 'OOBTST_NIFTY',
   OOBTST_SENSEX: 'OOBTST_SENSEX',
   BTST_CARRY: 'BTST_CARRY',
+  GAP_F: 'GAP_F',
 } as const;
 
 export interface Notifier {
@@ -18,6 +20,7 @@ export interface Notifier {
   notify0920StrangleEntry(ceStrike: number, peStrike: number, cePrice: number, pePrice: number): unknown;
   notify0920StopLossHit?(legType: 'CE' | 'PE', strike: number, price: number): unknown;
   notify180TimeExit?(strike: number, type: 'CE' | 'PE'): unknown;
+  notifyGapF?(title: string, body: string): unknown;
 }
 
 export interface StrategyDeps {
@@ -375,6 +378,96 @@ export function createSensexOobtstStrategy(deps: StrategyDeps): EngineStrategy {
   });
 }
 
+const GAP_F_NAME = 'GAP-F Gap + First 5-Min Candle';
+
+const gapFLatchDetails = (spotPrice: number, time: string) => ({
+  spotPrice,
+  todayTradedShares: 0,
+  avg20DTradedShares: 0,
+  volumeRatio: 1,
+  crossoverTime: time,
+  strategyId: STRATEGY_IDS.GAP_F,
+});
+
+/**
+ * GAP-F: NIFTY gap of 0.3% or more, then the first 5-min candle that closes outside the 09:15-09:20 range in the
+ * gap's direction buys the ATM option. Alert and journal only; it is not an executable strategy.
+ */
+export function createGapFStrategy(deps: StrategyDeps): EngineStrategy {
+  return {
+    id: STRATEGY_IDS.GAP_F,
+    detect(ctx: EngineContext): SignalEvent[] {
+      const g = ctx.gapF;
+      const t = g?.trade;
+      if (!g || !t || !g.side || g.entrySpot === undefined || g.slSpot === undefined || g.highLine === undefined || g.lowLine === undefined) {
+        return [];
+      }
+      const up = g.side === 'CE';
+      const gap = `${(g.gapPct ?? 0) >= 0 ? '+' : ''}${(g.gapPct ?? 0).toFixed(2)}%`;
+      const notes =
+        `${up ? '\ud83d\udcc8' : '\ud83d\udcc9'} GAP-F ${gap} gap ${up ? 'up' : 'down'}. First 5-min candle ${g.lowLine.toFixed(2)}\u2013${g.highLine.toFixed(2)}; ` +
+        `5-min close ${g.entrySpot.toFixed(2)} ${up ? 'above the high' : 'below the low'} line. BUY ${t.symbol} @ \u20b9${t.entryPremium.toFixed(2)}. ` +
+        `SL: NIFTY ${g.slSpot.toFixed(2)} (${g.slPoints?.toFixed(2)} pts). Book half at NIFTY ${g.bookSpot?.toFixed(2)} (+${GAP_F_BOOK_POINTS}), then stop to cost; exit the rest by 15:15.`;
+
+      return [
+        {
+          idPrefix: 'sig-gapf',
+          strategyId: STRATEGY_IDS.GAP_F,
+          strategyName: GAP_F_NAME,
+          symbol: t.symbol,
+          signalType: 'BUY',
+          entryPrice: t.entryPremium,
+          timestamp: t.entryTime,
+          latch: { key: 'GAP_F_ENTRY', side: 'GREEN', details: gapFLatchDetails(g.entrySpot, t.entryTime) },
+          materialize: () => ({
+            notes,
+            notify: () =>
+              deps.notifier.notifyGapF?.(
+                `${up ? '\ud83d\udcc8' : '\ud83d\udcc9'} GAP-F BUY: ${t.symbol}`,
+                `Gap ${gap}, 5-min close ${g.entrySpot?.toFixed(2)} outside the first candle. Entry ~\u20b9${t.entryPremium.toFixed(2)} | SL: NIFTY ${g.slSpot?.toFixed(2)} (${g.slPoints?.toFixed(2)} pts) | Half at NIFTY ${g.bookSpot?.toFixed(2)}`
+              ),
+          }),
+        },
+      ];
+    },
+    detectExits(ctx: EngineContext): ExitEvent[] {
+      const g = ctx.gapF;
+      const t = g?.trade;
+      if (!g || !t || t.exitPremium === undefined) return [];
+      if (g.status !== 'SL_HIT' && g.status !== 'COST_EXIT' && g.status !== 'TIME_EXIT') return [];
+
+      const halfBooked = g.halfBookedAtSec !== undefined;
+      const pnlPoints = gapFPnlPoints(t, halfBooked) ?? 0;
+      const outcome = g.status === 'SL_HIT' ? 'LOSS' : g.status === 'TIME_EXIT' ? 'TIME_EXIT' : pnlPoints > 0 ? 'WIN' : 'LOSS';
+      const label =
+        g.status === 'SL_HIT'
+          ? `Stop-loss hit (NIFTY ${g.slSpot?.toFixed(2)})`
+          : g.status === 'COST_EXIT'
+            ? `Rest stopped at cost after half booked at \u20b9${t.halfBookPremium?.toFixed(2) ?? 'n/a'}`
+            : `15:15 time exit${halfBooked ? ` (half booked at \u20b9${t.halfBookPremium?.toFixed(2) ?? 'n/a'})` : ''}`;
+      const timestamp = ctx.istTime;
+
+      return [
+        {
+          strategyId: STRATEGY_IDS.GAP_F,
+          symbol: t.symbol,
+          outcome,
+          exitPrice: t.exitPremium,
+          pnlPoints,
+          timestamp,
+          notes: `${label} @ \u20b9${t.exitPremium.toFixed(2)} (${pnlPoints >= 0 ? '+' : ''}${pnlPoints.toFixed(2)} pts).`,
+          latch: { key: 'EXIT_GAP_F', side: 'RED', details: gapFLatchDetails(g.exitSpot ?? g.entrySpot ?? 0, timestamp) },
+          notify: () =>
+            deps.notifier.notifyGapF?.(
+              `${outcome === 'WIN' ? '\u2705' : outcome === 'LOSS' ? '\ud83d\uded1' : '\u23f1\ufe0f'} GAP-F EXIT: ${t.symbol}`,
+              `${label}. Exit ~\u20b9${t.exitPremium?.toFixed(2)} (${pnlPoints >= 0 ? '+' : ''}${pnlPoints.toFixed(2)} pts).`
+            ),
+        },
+      ];
+    },
+  };
+}
+
 export function createDefaultStrategies(deps: StrategyDeps): EngineStrategy[] {
   return [
     createVolumeCrossoverStrategy(deps),
@@ -382,5 +475,6 @@ export function createDefaultStrategies(deps: StrategyDeps): EngineStrategy[] {
     createNiftyOobtstStrategy(deps),
     createSensexOobtstStrategy(deps),
     createBtstCarryStrategy(deps),
+    createGapFStrategy(deps),
   ];
 }
