@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text } from 'react-native';
+import { View, Text, TouchableOpacity } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { BaseStrategyPlugin, StrategyContext, StrategySignalOutput } from '../types';
 import { GAP_F_BOOK_POINTS, GAP_F_MIN_GAP_PCT, type GapFLiveState } from '../GapFStrategy';
 import { useTheme, createThemedStyles } from '../../theme';
@@ -73,10 +74,10 @@ export const GapFPlugin: BaseStrategyPlugin = {
 
   evaluate: (ctx: StrategyContext): StrategySignalOutput => describeGapF(ctx.gapFLiveState, ctx.istTime),
 
-  renderCard: ({ state }) => <GapFCard state={state} />,
+  renderCard: ({ state, onViewDetails }) => <GapFCard state={state} onViewDetails={onViewDetails} />,
 };
 
-function GapFCard({ state }: { state: StrategySignalOutput }) {
+function GapFCard({ state, onViewDetails }: { state: StrategySignalOutput; onViewDetails?: (id: string) => void }) {
   const { colors } = useTheme();
   const styles = useThemedStyles();
   const tone = {
@@ -88,7 +89,15 @@ function GapFCard({ state }: { state: StrategySignalOutput }) {
   }[state.badgeTone];
 
   return (
-    <View style={styles.card} testID="gapf-card">
+    <TouchableOpacity
+      activeOpacity={0.92}
+      style={styles.card}
+      testID="gapf-card"
+      onPress={() => {
+        Haptics.selectionAsync();
+        onViewDetails?.('GAP_F');
+      }}
+    >
       <View style={styles.header}>
         <View style={styles.titleRow}>
           <Text style={styles.icon}>⚡</Text>
@@ -123,7 +132,8 @@ function GapFCard({ state }: { state: StrategySignalOutput }) {
       )}
 
       <Text style={styles.footer}>Alerts and journal only • updated {state.lastUpdated}</Text>
-    </View>
+      <Text style={styles.detailsLink}>View all 5 steps in detail ›</Text>
+    </TouchableOpacity>
   );
 }
 
@@ -144,4 +154,5 @@ const useThemedStyles = createThemedStyles((colors) => ({
   notice: { backgroundColor: 'rgba(245, 158, 11, 0.1)', borderWidth: 1, borderColor: 'rgba(245, 158, 11, 0.25)', borderRadius: 4, paddingVertical: 4, paddingHorizontal: 8, marginBottom: 8 },
   noticeText: { color: colors.warning, fontSize: 10, fontWeight: '600' },
   footer: { color: colors.textMuted, fontSize: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.divider },
+  detailsLink: { color: colors.cyan, fontSize: 12, fontWeight: '700', marginTop: 8 },
 }));

@@ -17,6 +17,7 @@ import { LiveOptionChainModal } from '../components/options/LiveOptionChainModal
 import { OobtstDetailModal } from '../components/strategies/OobtstDetailModal';
 import { SensexOobtstDetailModal } from '../components/strategies/SensexOobtstDetailModal';
 import { BreakoutDetailModal } from '../components/strategies/BreakoutDetailModal';
+import { GapFDetailModal } from '../components/strategies/GapFDetailModal';
 import { kiteDirectService } from '../services/kiteDirectService';
 import { FinancialValue } from '../components/common/FinancialValue';
 import * as Haptics from 'expo-haptics';
@@ -65,6 +66,7 @@ export function SignalsScreen({ onNavigateToOptions }: SignalsScreenProps = {}) 
   const [oobtstModalVisible, setOobtstModalVisible] = useState(false);
   const [sensexModalVisible, setSensexModalVisible] = useState(false);
   const [breakoutModalVisible, setBreakoutModalVisible] = useState(false);
+  const [gapFModalVisible, setGapFModalVisible] = useState(false);
 
   const handleRefresh = async () => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -213,6 +215,8 @@ export function SignalsScreen({ onNavigateToOptions }: SignalsScreenProps = {}) 
                     setSensexModalVisible(true);
                   } else if (strategyId === 'NIFTY_BREAKOUT_180') {
                     setBreakoutModalVisible(true);
+                  } else if (strategyId === 'GAP_F') {
+                    setGapFModalVisible(true);
                   }
                 },
               })}
@@ -254,6 +258,15 @@ export function SignalsScreen({ onNavigateToOptions }: SignalsScreenProps = {}) 
         onClose={() => setBreakoutModalVisible(false)}
         istTime={istTime}
         data={niftyBreakout180}
+        niftySpot={activeSpot}
+      />
+
+      {/* 5-Step GAP-F (Gap + First 5-Min Candle) Detail Modal */}
+      <GapFDetailModal
+        visible={gapFModalVisible}
+        onClose={() => setGapFModalVisible(false)}
+        istTime={istTime}
+        state={gapFState}
         niftySpot={activeSpot}
       />
     </View>

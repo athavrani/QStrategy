@@ -52,11 +52,27 @@ export type GapFStatus =
   | 'TIME_EXIT'
   | 'NO_BREAKOUT';
 
+export interface GapFWatchedCandle {
+  startSec: number;
+  high: number;
+  low: number;
+  close: number;
+  /** Closed outside the line in the gap's direction: the breakout. */
+  outside: boolean;
+  /** Pushed through the line but closed back inside: not enough. */
+  wickOnly: boolean;
+}
+
 export interface GapFSetup {
   status: GapFStatus;
   /** Percent gap of the open against the previous close; null until both are known. */
   gapPct: number | null;
   direction: 'UP' | 'DOWN' | null;
+  prevClose?: number;
+  open?: number;
+  firstCandle?: { open: number; high: number; low: number; close: number };
+  /** The 5-min candles checked against the line, the latest few, ending at the breakout candle if there is one. */
+  watched?: GapFWatchedCandle[];
   highLine?: number;
   lowLine?: number;
   side?: 'CE' | 'PE';
@@ -149,9 +165,10 @@ export function evaluateGapF(input: GapFInput): GapFSetup {
 
   const gap = ((open - prevClose) / prevClose) * 100;
   const gapPct = round2(gap);
-  if (Math.abs(gap) < GAP_F_MIN_GAP_PCT - 1e-9) return { status: 'NO_GAP', gapPct, direction: null };
+  const known = { prevClose: round2(prevClose), open: round2(open) };
+  if (Math.abs(gap) < GAP_F_MIN_GAP_PCT - 1e-9) return { status: 'NO_GAP', gapPct, direction: null, ...known };
   const direction = gap > 0 ? 'UP' : 'DOWN';
-  const setup: GapFSetup = { status: 'WAITING', gapPct, direction };
+  const setup: GapFSetup = { status: 'WAITING', gapPct, direction, ...known };
 
   const candles = buildFiveMinCandles(sorted, dayStartEpoch).filter((c) => nowSec >= c.startSec + GAP_F_CANDLE_SEC);
   const first = candles.find((c) => c.startSec === GAP_F_SESSION_OPEN_SEC);
@@ -161,15 +178,22 @@ export function evaluateGapF(input: GapFInput): GapFSetup {
 
   const highLine = first.high;
   const lowLine = first.low;
-  const armed: GapFSetup = { ...setup, status: 'ARMED', highLine, lowLine };
+  const firstCandle = { open: first.open, high: first.high, low: first.low, close: first.close };
+  const armed: GapFSetup = { ...setup, status: 'ARMED', highLine, lowLine, firstCandle };
 
   // Only a close counts, and only after the first candle; a candle ending at the exit time has nothing left to ride
-  const breakout = candles.find(
-    (c) =>
-      c.startSec > GAP_F_SESSION_OPEN_SEC &&
-      c.startSec + GAP_F_CANDLE_SEC < GAP_F_EXIT_SEC &&
-      (direction === 'UP' ? c.close > highLine : c.close < lowLine)
-  );
+  const eligible = candles.filter((c) => c.startSec > GAP_F_SESSION_OPEN_SEC && c.startSec + GAP_F_CANDLE_SEC < GAP_F_EXIT_SEC);
+  const outside = (c: GapFCandle): boolean => (direction === 'UP' ? c.close > highLine : c.close < lowLine);
+  const breakout = eligible.find(outside);
+  const checked = breakout ? eligible.slice(0, eligible.indexOf(breakout) + 1) : eligible;
+  armed.watched = checked.slice(-8).map((c) => ({
+    startSec: c.startSec,
+    high: c.high,
+    low: c.low,
+    close: c.close,
+    outside: outside(c),
+    wickOnly: !outside(c) && (direction === 'UP' ? c.high > highLine : c.low < lowLine),
+  }));
   if (!breakout) return nowSec >= GAP_F_EXIT_SEC ? { ...armed, status: 'NO_BREAKOUT' } : armed;
 
   const up = direction === 'UP';
